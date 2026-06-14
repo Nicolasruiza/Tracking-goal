@@ -44,6 +44,13 @@
   .tb-date { font-size: 11px; color: var(--ink3); font-family: 'JetBrains Mono', monospace; }
   .tb-day { font-size: 11px; color: var(--lime); font-family: 'JetBrains Mono', monospace; font-weight: 700; }
 
+  /* ── DAY NAV ── */
+  .day-nav { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 0 20px 10px; }
+  .day-nav-btn { background: var(--card2); border: none; border-radius: 8px; width: 32px; height: 32px; font-size: 16px; font-weight: 700; color: var(--ink); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .day-nav-btn:disabled { opacity: 0.25; cursor: default; }
+  .day-nav-lbl { font-size: 12px; font-weight: 700; color: var(--ink2); font-family: 'JetBrains Mono', monospace; min-width: 90px; text-align: center; }
+  .day-nav-lbl.is-today { color: var(--lime); }
+
   /* ── BOTTOM NAV ── */
   .nav { display: grid; grid-template-columns: repeat(3,1fr); background: #111; border-top: 1px solid #1E1E1E; padding: 8px 0 28px; flex-shrink: 0; }
   .nav-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px; border: none; background: none; color: var(--ink3); cursor: pointer; }
@@ -120,7 +127,7 @@
   .save-btn { width: 100%; background: var(--lime); border: none; border-radius: 10px; padding: 11px; font-size: 14px; font-weight: 800; color: #000; cursor: pointer; margin-top: 10px; letter-spacing: -0.2px; }
 
   /* ── TIME INPUT MODAL ── */
-  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 50; display: none; align-items: flex-end; justify-content: center; }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 70; display: none; align-items: flex-end; justify-content: center; }
   .modal-overlay.open { display: flex; }
   .modal-sheet { background: #161616; border-radius: 24px 24px 0 0; padding: 20px 20px 36px; width: 100%; max-width: 430px; border-top: 1px solid var(--border); }
   .modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 18px; }
@@ -287,11 +294,17 @@
   <!-- ══ SCREEN: HOY ══ -->
   <div class="screen active" id="screen-hoy">
     <div class="topbar">
-      <div class="tb-title">Hoy</div>
+      <div class="tb-title" id="hoyTitle">Hoy</div>
       <div class="tb-right">
         <div class="tb-date" id="todayLabel"></div>
         <div class="tb-day" id="dayLabel"></div>
       </div>
+    </div>
+
+    <div class="day-nav">
+      <button class="day-nav-btn" id="prevDayBtn" onclick="changeDay(-1)">‹</button>
+      <div class="day-nav-lbl" id="viewDateLabel"></div>
+      <button class="day-nav-btn" id="nextDayBtn" onclick="changeDay(1)">›</button>
     </div>
 
     <div class="score-wrap">
@@ -458,13 +471,22 @@
       </div>
     </div>
 
-    <div class="habit" style="opacity:0.45;cursor:default;">
+    <div class="habit" id="h-sleeptime" onclick="openTimeModal('sleepTime','habit')">
       <div class="habit-icon">🌙</div>
       <div class="habit-body">
-        <div class="habit-title">¿A qué hora te dormiste?</div>
-        <div class="habit-sub">El popup de mañana lo pregunta</div>
+        <div class="habit-title">Hora de dormir</div>
+        <div class="habit-sub">La noche anterior a este día</div>
       </div>
-      <div class="habit-right"><div class="tpill muted">→ mañana</div></div>
+      <div class="habit-right"><div class="tpill empty" id="sleepTimeHabitPill">——</div></div>
+    </div>
+
+    <div class="habit" id="h-waketime" onclick="openTimeModal('wakeTime','habit')">
+      <div class="habit-icon">⏰</div>
+      <div class="habit-body">
+        <div class="habit-title">Hora de despertar</div>
+        <div class="habit-sub">Esta mañana</div>
+      </div>
+      <div class="habit-right"><div class="tpill empty" id="wakeTimeHabitPill">——</div></div>
     </div>
 
     <div style="height:8px;"></div>
@@ -595,27 +617,58 @@ const getDay = (d) => JSON.parse(localStorage.getItem('day_'+d)||'{}');
 const setDay = (d,v) => localStorage.setItem('day_'+d, JSON.stringify(v));
 const today = () => getDay(tk());
 const saveToday = (v) => setDay(tk(), v);
+const prevDateOf = (dk) => { const d=new Date(dk); d.setUTCDate(d.getUTCDate()-1); return d.toISOString().slice(0,10); };
+
+// ── VIEWED DAY (day-nav) ──
+let viewDate = tk();
+const viewDay = () => getDay(viewDate);
+const saveView = (v) => setDay(viewDate, v);
 
 // ── INIT ──
+const DAY_NAMES = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const MONTH_NAMES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+
 function init() {
   if (!localStorage.getItem('startDate')) localStorage.setItem('startDate', tk());
 
   const now = new Date();
-  const days = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
-  const months = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-  document.getElementById('todayLabel').textContent = days[now.getDay()]+' '+now.getDate()+' '+months[now.getMonth()];
-
   const start = new Date(localStorage.getItem('startDate'));
   const dayN = Math.floor((now-start)/86400000)+1;
-  document.getElementById('dayLabel').textContent = 'Día '+dayN+' · Fase 1';
   document.getElementById('startDateLabel').textContent = start.toLocaleDateString('es');
   document.getElementById('weekPhaseLabel').textContent = 'Fase 1 · Sem '+Math.ceil(dayN/7);
 
-  const popDate = days[now.getDay()]+' '+now.getDate()+' '+months[now.getMonth()];
+  const popDate = DAY_NAMES[now.getDay()]+' '+now.getDate()+' '+MONTH_NAMES[now.getMonth()];
   document.getElementById('popupDate').textContent = popDate+' · Tarda 30 segundos';
 
+  renderDayHeader();
   loadTodayUI();
   checkMorningPopup();
+}
+
+function renderDayHeader() {
+  const vd = new Date(viewDate);
+  const start = new Date(localStorage.getItem('startDate'));
+  const dayN = Math.floor((vd-start)/86400000)+1;
+  const label = DAY_NAMES[vd.getUTCDay()]+' '+vd.getUTCDate()+' '+MONTH_NAMES[vd.getUTCMonth()];
+
+  document.getElementById('todayLabel').textContent = label;
+  document.getElementById('dayLabel').textContent = 'Día '+dayN+' · Fase 1';
+
+  const isToday = viewDate===tk();
+  document.getElementById('hoyTitle').textContent = isToday ? 'Hoy' : label;
+  document.getElementById('viewDateLabel').textContent = isToday ? 'Hoy' : label;
+  document.getElementById('viewDateLabel').classList.toggle('is-today', isToday);
+  document.getElementById('nextDayBtn').disabled = isToday;
+}
+
+function changeDay(delta) {
+  const d = new Date(viewDate);
+  d.setUTCDate(d.getUTCDate()+delta);
+  const nk = d.toISOString().slice(0,10);
+  if (nk > tk()) return;
+  viewDate = nk;
+  renderDayHeader();
+  loadTodayUI();
 }
 
 function checkMorningPopup() {
@@ -711,29 +764,44 @@ function numOK() {
   if (!interp) { alert('Hora inválida'); return; }
   document.getElementById('timeModal').classList.remove('open');
 
-  // Popup fields
-  if (modalField==='sleepTime') {
+  // Popup fields (morning check-in for today)
+  if (modalField==='sleepTime' && modalContext==='popup') {
     document.getElementById('sleepTimeVal').textContent = interp;
     document.getElementById('sleepTimeHint').textContent = '✓';
     return;
   }
-  if (modalField==='wakeTime') {
+  if (modalField==='wakeTime' && modalContext==='popup') {
     document.getElementById('wakeTimeVal').textContent = interp;
     document.getElementById('wakeTimeHint').textContent = '✓';
+    return;
+  }
+
+  // Sleep/wake time edited directly from the day screen (any viewed day)
+  if (modalField==='sleepTime') {
+    const k = prevDateOf(viewDate);
+    const yd = getDay(k); yd.sleepTime = interp; setDay(k, yd);
+    loadTodayUI();
+    return;
+  }
+  if (modalField==='wakeTime') {
+    const d = viewDay();
+    d.wakeTime = interp;
+    saveView(d);
+    loadTodayUI();
     return;
   }
 
   // Habit time fields
   const cfg = TIME_HABITS[modalField];
   if (!cfg) return;
-  const d = today();
+  const d = viewDay();
   d[modalField] = interp;
   // Check if good
   const hm = parseTimeToMins(interp);
   if (cfg.goodBefore) {
     d[cfg.habit] = hm <= cfg.goodBefore;
   }
-  saveToday(d);
+  saveView(d);
   loadTodayUI();
 }
 
@@ -747,15 +815,15 @@ function parseTimeToMins(t) {
 
 // ── HABITS ──
 function toggleHabit(id) {
-  const d = today();
+  const d = viewDay();
   d[id] = !d[id];
-  saveToday(d);
+  saveView(d);
   loadTodayUI();
   if (d[id]) flashScreen();
 }
 
 function loadTodayUI() {
-  const d = today();
+  const d = viewDay();
   let done = 0;
 
   // Move
@@ -820,6 +888,15 @@ function loadTodayUI() {
   const wSal = d['wSal'];
   if(wSal==='si'){done++;}
 
+  // Sleep / wake time rows
+  const sleepData = getDay(prevDateOf(viewDate));
+  const sleepPill = document.getElementById('sleepTimeHabitPill');
+  sleepPill.textContent = sleepData.sleepTime || '——';
+  sleepPill.className = sleepData.sleepTime ? 'tpill' : 'tpill empty';
+  const wakePill = document.getElementById('wakeTimeHabitPill');
+  wakePill.textContent = d.wakeTime || '——';
+  wakePill.className = d.wakeTime ? 'tpill' : 'tpill empty';
+
   // Score
   document.getElementById('scoreNum').textContent = done;
   document.getElementById('scoreFill').style.width = (done/TOTAL*100)+'%';
@@ -830,10 +907,10 @@ function loadTodayUI() {
 let moveState = { hecho:null, tipo:null, sesion:null, dur:null, eng:null };
 
 function toggleMove() {
-  const d = today();
+  const d = viewDay();
   if (d.move) {
     // Already done — allow re-edit
-    d.move=false; saveToday(d); loadTodayUI();
+    d.move=false; saveView(d); loadTodayUI();
     document.getElementById('moveExpand').classList.add('open');
     return;
   }
@@ -874,14 +951,14 @@ function selectEngMove(el, val) {
 }
 
 function saveMove() {
-  const d = today();
+  const d = viewDay();
   d.move = true;
   d.moveHecho = moveState.hecho;
   d.moveType = moveState.tipo;
   d.moveSesion = moveState.sesion;
   d.moveDur = moveState.dur;
   d.moveEng = moveState.eng;
-  saveToday(d);
+  saveView(d);
   moveState = {hecho:null,tipo:null,sesion:null,dur:null,eng:null};
   loadTodayUI();
   flashScreen();
