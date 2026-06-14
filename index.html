@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Plan 90D">
+<title>Plan 90D — Nicolas</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+
+  :root {
+    --bg: #0A0A0A;
+    --card: #161616;
+    --card2: #1E1E1E;
+    --border: #2A2A2A;
+    --ink: #FFFFFF;
+    --ink2: #888888;
+    --ink3: #444444;
+    --ink4: #2A2A2A;
+    --lime: #B8FF57;
+    --red: #FF453A;
+    --blue: #0A84FF;
+    --orange: #FF9F0A;
+    --green: #30D158;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+
+  html, body { height: 100%; background: var(--bg); color: var(--ink); font-family: 'Inter', -apple-system, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
+
+  .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: 430px; margin: 0 auto; }
+
+  /* ── SCREENS ── */
+  .screen { flex: 1; overflow-y: auto; display: none; padding-bottom: 20px; }
+  .screen.active { display: block; }
+  .screen::-webkit-scrollbar { display: none; }
+
+  /* ── TOPBAR ── */
+  .topbar { padding: 54px 20px 12px; display: flex; justify-content: space-between; align-items: flex-end; position: sticky; top: 0; background: var(--bg); z-index: 5; }
+  .tb-title { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; color: var(--ink); }
+  .tb-right { text-align: right; }
+  .tb-date { font-size: 11px; color: var(--ink3); font-family: 'JetBrains Mono', monospace; }
+  .tb-day { font-size: 11px; color: var(--lime); font-family: 'JetBrains Mono', monospace; font-weight: 700; }
+
+  /* ── BOTTOM NAV ── */
+  .nav { display: grid; grid-template-columns: repeat(3,1fr); background: #111; border-top: 1px solid #1E1E1E; padding: 8px 0 28px; flex-shrink: 0; }
+  .nav-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px; border: none; background: none; color: var(--ink3); cursor: pointer; }
+  .nav-btn.active { color: var(--lime); }
+  .nav-icon { font-size: 22px; line-height: 1; }
+  .nav-lbl { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-family: 'JetBrains Mono', monospace; }
+
+  /* ── SECTION LABEL ── */
+  .slabel { font-size: 10px; font-weight: 700; color: var(--ink3); text-transform: uppercase; letter-spacing: 0.1em; font-family: 'JetBrains Mono', monospace; padding: 14px 20px 6px; }
+
+  /* ── SCORE CARD ── */
+  .score-wrap { padding: 0 16px 4px; }
+  .score-card { background: var(--card); border-radius: 18px; padding: 16px 18px; display: flex; align-items: center; gap: 16px; }
+  .score-num { font-size: 44px; font-weight: 800; color: var(--lime); letter-spacing: -2px; line-height: 1; flex-shrink: 0; }
+  .score-denom { font-size: 18px; font-weight: 600; color: var(--ink3); }
+  .score-body { flex: 1; }
+  .score-lbl { font-size: 11px; color: var(--ink2); font-family: 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 7px; }
+  .score-bar-bg { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .score-bar-fill { height: 100%; background: var(--lime); border-radius: 2px; transition: width 0.4s ease; }
+  .score-streak { font-size: 11px; color: var(--ink3); margin-top: 6px; font-family: 'JetBrains Mono', monospace; }
+  .score-streak b { color: var(--lime); }
+
+  /* ── HABIT ITEM ── */
+  .habit { background: var(--card); border-radius: 14px; padding: 12px 14px; margin: 0 16px 6px; display: flex; align-items: center; gap: 12px; cursor: pointer; border: 1px solid transparent; transition: all 0.15s; }
+  .habit.done { background: rgba(184,255,87,0.04); border-color: rgba(184,255,87,0.12); }
+  .habit.partial { background: rgba(255,159,10,0.04); border-color: rgba(255,159,10,0.15); }
+  .habit-icon { font-size: 18px; width: 26px; text-align: center; flex-shrink: 0; }
+  .habit-body { flex: 1; min-width: 0; }
+  .habit-title { font-size: 14px; font-weight: 600; color: var(--ink); line-height: 1.3; }
+  .habit.done .habit-title { color: var(--ink3); text-decoration: line-through; text-decoration-color: var(--ink4); }
+  .habit-sub { font-size: 11px; color: var(--ink3); margin-top: 1px; }
+  .habit.done .habit-sub { color: var(--ink4); }
+  .habit-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+  .check { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: #000; flex-shrink: 0; transition: all 0.2s; }
+  .check.on { background: var(--lime); border-color: var(--lime); }
+  .check.warn { border-color: var(--orange); }
+
+  .tpill { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 3px 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: var(--lime); min-width: 52px; text-align: center; cursor: pointer; }
+  .tpill.empty { color: var(--ink3); }
+  .tpill.warn { color: var(--orange); border-color: rgba(255,159,10,0.3); }
+  .tpill.muted { color: var(--ink4); font-size: 10px; }
+
+  @keyframes flash { 0%{opacity:0.8} 100%{opacity:0} }
+  .flash { position: fixed; inset: 0; background: rgba(184,255,87,0.08); pointer-events: none; animation: flash 0.35s ease-out forwards; z-index: 100; }
+
+  /* ── MOVEMENT BLOCK ── */
+  .move-block { background: var(--card); border-radius: 14px; margin: 0 16px 6px; border: 1px solid transparent; overflow: hidden; }
+  .move-block.done { background: rgba(184,255,87,0.04); border-color: rgba(184,255,87,0.12); }
+  .move-header { padding: 12px 14px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+  .move-expand { padding: 0 14px 14px; display: none; }
+  .move-expand.open { display: block; }
+
+  .chip-row { display: flex; gap: 6px; margin-bottom: 10px; }
+  .chip { flex: 1; background: var(--card2); border: 2px solid transparent; border-radius: 9px; padding: 8px 4px; text-align: center; cursor: pointer; transition: all 0.15s; }
+  .chip.sel { border-color: var(--lime); background: rgba(184,255,87,0.07); }
+  .chip-em { font-size: 18px; display: block; margin-bottom: 3px; }
+  .chip-lbl { font-size: 10px; font-weight: 700; color: var(--ink2); font-family: 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 0.03em; }
+  .chip.sel .chip-lbl { color: var(--lime); }
+
+  .pill-row { display: flex; gap: 5px; margin-bottom: 10px; }
+  .pill { flex: 1; background: var(--card2); border: 2px solid transparent; border-radius: 8px; padding: 7px 4px; text-align: center; font-size: 12px; font-weight: 700; color: var(--ink3); cursor: pointer; transition: all 0.15s; font-family: 'JetBrains Mono', monospace; }
+  .pill.sel { border-color: var(--lime); color: var(--lime); background: rgba(184,255,87,0.07); }
+
+  .expand-lbl { font-size: 10px; font-weight: 700; color: var(--ink3); text-transform: uppercase; letter-spacing: 0.08em; font-family: 'JetBrains Mono', monospace; margin-bottom: 6px; }
+
+  .eng-row { display: flex; gap: 5px; }
+  .eng { flex: 1; background: var(--card2); border: 2px solid transparent; border-radius: 9px; padding: 8px 4px; text-align: center; cursor: pointer; transition: all 0.15s; }
+  .eng.sel { border-color: var(--lime); background: rgba(184,255,87,0.07); }
+  .eng-em { font-size: 18px; display: block; margin-bottom: 2px; }
+  .eng-lbl { font-size: 9px; color: var(--ink3); font-family: 'JetBrains Mono', monospace; }
+  .eng.sel .eng-lbl { color: var(--lime); }
+
+  .save-btn { width: 100%; background: var(--lime); border: none; border-radius: 10px; padding: 11px; font-size: 14px; font-weight: 800; color: #000; cursor: pointer; margin-top: 10px; letter-spacing: -0.2px; }
+
+  /* ── TIME INPUT MODAL ── */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 50; display: none; align-items: flex-end; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal-sheet { background: #161616; border-radius: 24px 24px 0 0; padding: 20px 20px 36px; width: 100%; max-width: 430px; border-top: 1px solid var(--border); }
+  .modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 18px; }
+  .modal-title { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+  .modal-hint { font-size: 12px; color: var(--ink3); font-family: 'JetBrains Mono', monospace; margin-bottom: 18px; }
+
+  .time-display { background: var(--bg); border-radius: 14px; padding: 18px; text-align: center; margin-bottom: 16px; border: 1px solid var(--border); }
+  .time-big { font-family: 'JetBrains Mono', monospace; font-size: 42px; font-weight: 700; color: var(--lime); letter-spacing: 0.04em; display: block; line-height: 1; margin-bottom: 4px; }
+  .time-interp { font-size: 13px; color: var(--ink2); }
+
+  .numpad { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 12px; }
+  .numkey { background: var(--card2); border: none; border-radius: 12px; padding: 16px; font-size: 22px; font-weight: 600; color: var(--ink); cursor: pointer; font-family: 'Inter', sans-serif; transition: background 0.1s; }
+  .numkey:active { background: #2A2A2A; }
+  .numkey.del { font-size: 18px; }
+  .numkey.ok { background: var(--lime); color: #000; font-weight: 800; font-size: 16px; }
+
+  /* ── MORNING POPUP ── */
+  .popup-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 60; display: none; align-items: flex-end; justify-content: center; }
+  .popup-overlay.open { display: flex; }
+  .popup-sheet { background: #161616; border-radius: 24px 24px 0 0; padding: 20px 20px 40px; width: 100%; max-width: 430px; border-top: 1px solid var(--border); }
+  .popup-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 18px; }
+  .popup-title { font-size: 20px; font-weight: 800; color: var(--ink); margin-bottom: 4px; letter-spacing: -0.3px; }
+  .popup-sub { font-size: 12px; color: var(--ink3); font-family: 'JetBrains Mono', monospace; margin-bottom: 20px; }
+  .popup-field { margin-bottom: 16px; }
+  .popup-field-lbl { font-size: 10px; font-weight: 700; color: var(--ink3); text-transform: uppercase; letter-spacing: 0.1em; font-family: 'JetBrains Mono', monospace; margin-bottom: 7px; }
+  .popup-time-tap { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; display: flex; align-items: baseline; gap: 8px; cursor: pointer; }
+  .ptt-val { font-family: 'JetBrains Mono', monospace; font-size: 24px; font-weight: 700; color: var(--lime); }
+  .ptt-hint { font-size: 12px; color: var(--ink3); }
+  .yesno { display: flex; gap: 8px; }
+  .yn { flex: 1; background: var(--bg); border: 2px solid var(--border); border-radius: 11px; padding: 11px; text-align: center; font-size: 14px; font-weight: 700; color: var(--ink3); cursor: pointer; transition: all 0.15s; }
+  .yn.yes { border-color: var(--lime); background: rgba(184,255,87,0.07); color: var(--lime); }
+  .yn.no { border-color: var(--red); background: rgba(255,69,58,0.05); color: var(--red); }
+  .popup-btn { width: 100%; background: var(--lime); border: none; border-radius: 13px; padding: 14px; font-size: 15px; font-weight: 800; color: #000; cursor: pointer; margin-top: 18px; letter-spacing: -0.2px; }
+
+  /* ── WEEK SCREEN ── */
+  .week-strip { display: flex; gap: 5px; padding: 0 16px; margin-bottom: 10px; }
+  .wd { flex: 1; background: var(--card); border-radius: 11px; padding: 9px 3px; text-align: center; }
+  .wd.today { border: 1px solid rgba(184,255,87,0.3); }
+  .wd-n { font-size: 9px; font-weight: 700; color: var(--ink3); text-transform: uppercase; letter-spacing: 0.05em; font-family: 'JetBrains Mono', monospace; margin-bottom: 5px; }
+  .wd-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border); margin: 0 auto 4px; }
+  .wd-dot.full { background: var(--lime); }
+  .wd-dot.part { background: var(--orange); }
+  .wd-pct { font-size: 9px; font-weight: 700; color: var(--ink3); font-family: 'JetBrains Mono', monospace; }
+
+  .trend-card { background: var(--card); border-radius: 16px; padding: 14px 16px; margin: 0 16px 10px; }
+  .trend-lbl { font-size: 10px; font-weight: 700; color: var(--ink3); text-transform: uppercase; letter-spacing: 0.08em; font-family: 'JetBrains Mono', monospace; margin-bottom: 12px; }
+  .bars { display: flex; align-items: flex-end; gap: 5px; height: 70px; }
+  .bar-w { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+  .bar-b { width: 100%; border-radius: 3px 3px 0 0; min-height: 3px; background: var(--lime); }
+  .bar-b.empty { background: var(--border); }
+  .bar-l { font-size: 9px; color: var(--ink3); font-family: 'JetBrains Mono', monospace; font-weight: 700; }
+
+  .bedtime-card { background: var(--card); border-radius: 16px; padding: 14px 16px; margin: 0 16px 10px; }
+  .bt-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .bt-row:last-child { border-bottom: none; }
+  .bt-day { font-size: 11px; color: var(--ink3); font-family: 'JetBrains Mono', monospace; }
+  .bt-time { font-size: 12px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+  .bt-time.good { color: var(--lime); }
+  .bt-time.warn { color: var(--orange); }
+  .bt-time.bad { color: var(--red); }
+  .bt-time.empty { color: var(--ink4); }
+
+  .insight-card { background: #0A140A; border: 1px solid rgba(184,255,87,0.15); border-radius: 16px; padding: 16px; margin: 0 16px 10px; }
+  .ins-eye { font-size: 10px; font-weight: 700; color: var(--lime); text-transform: uppercase; letter-spacing: 0.1em; font-family: 'JetBrains Mono', monospace; margin-bottom: 8px; }
+  .ins-txt { font-size: 13px; color: rgba(255,255,255,0.6); line-height: 1.65; }
+  .ins-txt b { color: var(--lime); }
+
+  .export-btn { margin: 0 16px 10px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 13px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink2); cursor: pointer; width: calc(100% - 32px); }
+
+  /* ── CONFIG SCREEN ── */
+  .config-section { background: var(--card); border-radius: 16px; margin: 0 16px 10px; overflow: hidden; }
+  .config-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  .config-row:last-child { border-bottom: none; }
+  .config-lbl { font-size: 14px; font-weight: 500; color: var(--ink); }
+  .config-val { font-size: 13px; color: var(--ink3); font-family: 'JetBrains Mono', monospace; }
+  .config-action { font-size: 13px; color: var(--lime); font-weight: 600; cursor: pointer; }
+
+  .remind-list { background: var(--card); border-radius: 16px; margin: 0 16px 10px; overflow: hidden; }
+  .remind-row { display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; border-bottom: 1px solid var(--border); }
+  .remind-row:last-child { border-bottom: none; }
+  .remind-left { display: flex; gap: 10px; align-items: center; }
+  .remind-icon { font-size: 18px; }
+  .remind-txt { font-size: 13px; font-weight: 500; color: var(--ink); }
+  .remind-sub { font-size: 11px; color: var(--ink3); }
+  .remind-time { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; color: var(--lime); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ══ MORNING POPUP ══ -->
+  <div class="popup-overlay" id="morningPopup">
+    <div class="popup-sheet">
+      <div class="popup-handle"></div>
+      <div class="popup-title">Buenos días 👋</div>
+      <div class="popup-sub" id="popupDate"></div>
+
+      <div class="popup-field">
+        <div class="popup-field-lbl">¿A qué hora te dormiste anoche?</div>
+        <div class="popup-time-tap" onclick="openTimeModal('sleepTime', 'popup')">
+          <span class="ptt-val" id="sleepTimeVal">——</span>
+          <span class="ptt-hint" id="sleepTimeHint">Tocá para ingresar</span>
+        </div>
+      </div>
+
+      <div class="popup-field">
+        <div class="popup-field-lbl">¿A qué hora te despertaste?</div>
+        <div class="popup-time-tap" onclick="openTimeModal('wakeTime', 'popup')">
+          <span class="ptt-val" id="wakeTimeVal">——</span>
+          <span class="ptt-hint" id="wakeTimeHint">Tocá para ingresar</span>
+        </div>
+      </div>
+
+      <div class="popup-field">
+        <div class="popup-field-lbl">Energía al despertar</div>
+        <div class="eng-row">
+          <div class="eng" onclick="popupEng(this,'1')"><span class="eng-em">😴</span><div class="eng-lbl">Muerto</div></div>
+          <div class="eng" onclick="popupEng(this,'2')"><span class="eng-em">😐</span><div class="eng-lbl">Meh</div></div>
+          <div class="eng" onclick="popupEng(this,'3')"><span class="eng-em">😊</span><div class="eng-lbl">Bien</div></div>
+          <div class="eng" onclick="popupEng(this,'4')"><span class="eng-em">💪</span><div class="eng-lbl">Fuerte</div></div>
+          <div class="eng" onclick="popupEng(this,'5')"><span class="eng-em">🔥</span><div class="eng-lbl">Peak</div></div>
+        </div>
+      </div>
+
+      <div class="popup-field">
+        <div class="popup-field-lbl">¿Agua con sal al despertar?</div>
+        <div class="yesno">
+          <div class="yn" id="wSalSi" onclick="popupYN('wSal','si')">✓ Sí</div>
+          <div class="yn" id="wSalNo" onclick="popupYN('wSal','no')">✗ No</div>
+        </div>
+      </div>
+
+      <button class="popup-btn" onclick="closePopup()">Empezar el día →</button>
+    </div>
+  </div>
+
+  <!-- ══ TIME INPUT MODAL ══ -->
+  <div class="modal-overlay" id="timeModal">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-title" id="modalTitle">Ingresá la hora</div>
+      <div class="modal-hint" id="modalHint">3-4 dígitos · ej: 930 = 9:30am · 2130 = 9:30pm</div>
+      <div class="time-display">
+        <span class="time-big" id="timeInput">——</span>
+        <span class="time-interp" id="timeInterp">Ingresá la hora</span>
+      </div>
+      <div class="numpad">
+        <button class="numkey" onclick="numTap('1')">1</button>
+        <button class="numkey" onclick="numTap('2')">2</button>
+        <button class="numkey" onclick="numTap('3')">3</button>
+        <button class="numkey" onclick="numTap('4')">4</button>
+        <button class="numkey" onclick="numTap('5')">5</button>
+        <button class="numkey" onclick="numTap('6')">6</button>
+        <button class="numkey" onclick="numTap('7')">7</button>
+        <button class="numkey" onclick="numTap('8')">8</button>
+        <button class="numkey" onclick="numTap('9')">9</button>
+        <button class="numkey del" onclick="numDel()">⌫</button>
+        <button class="numkey" onclick="numTap('0')">0</button>
+        <button class="numkey ok" onclick="numOK()">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SCREEN: HOY ══ -->
+  <div class="screen active" id="screen-hoy">
+    <div class="topbar">
+      <div class="tb-title">Hoy</div>
+      <div class="tb-right">
+        <div class="tb-date" id="todayLabel"></div>
+        <div class="tb-day" id="dayLabel"></div>
+      </div>
+    </div>
+
+    <div class="score-wrap">
+      <div class="score-card">
+        <div><span class="score-num" id="scoreNum">0</span><span class="score-denom">/10</span></div>
+        <div class="score-body">
+          <div class="score-lbl">Hábitos completados</div>
+          <div class="score-bar-bg"><div class="score-bar-fill" id="scoreFill" style="width:0%"></div></div>
+          <div class="score-streak">Racha: <b id="streakNum">0</b> días consecutivos</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAÑANA -->
+    <div class="slabel">☀️ Mañana</div>
+
+    <!-- MOVIMIENTO -->
+    <div class="move-block" id="moveBlock">
+      <div class="move-header" onclick="toggleMove()">
+        <div style="font-size:18px;width:26px;text-align:center;">🏃</div>
+        <div style="flex:1;">
+          <div class="habit-title" id="moveTitle">Movimiento hoy</div>
+          <div class="habit-sub" id="moveSub">Tocá para registrar</div>
+        </div>
+        <div class="check" id="moveCheck"></div>
+      </div>
+      <div class="move-expand" id="moveExpand">
+        <!-- SÍ / ALGO / NO -->
+        <div class="expand-lbl">¿Hiciste algo?</div>
+        <div class="pill-row" style="margin-bottom:12px;">
+          <div class="pill" id="mSi" onclick="selectMove('si')">Sí</div>
+          <div class="pill" id="mAlgo" onclick="selectMove('algo')">Algo</div>
+          <div class="pill" id="mNo" onclick="selectMove('no')">No</div>
+        </div>
+        <!-- TIPO -->
+        <div id="moveTipoSection" style="display:none;">
+          <div class="expand-lbl">Tipo</div>
+          <div class="chip-row" style="flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+            <div class="chip" style="min-width:60px;" onclick="selectTipo(this,'💪','Gym')" data-tipo="Gym"><span class="chip-em">💪</span><div class="chip-lbl">Gym</div></div>
+            <div class="chip" style="min-width:60px;" onclick="selectTipo(this,'🚶','Caminata')" data-tipo="Caminata"><span class="chip-em">🚶</span><div class="chip-lbl">Caminar</div></div>
+            <div class="chip" style="min-width:60px;" onclick="selectTipo(this,'🚴','Bici')" data-tipo="Bici"><span class="chip-em">🚴</span><div class="chip-lbl">Bici</div></div>
+            <div class="chip" style="min-width:60px;" onclick="selectTipo(this,'⚡','Otro')" data-tipo="Otro"><span class="chip-em">⚡</span><div class="chip-lbl">Otro</div></div>
+          </div>
+          <!-- SESIÓN (solo gym) -->
+          <div id="moveSessionSection" style="display:none;">
+            <div class="expand-lbl">Sesión</div>
+            <div class="pill-row" style="margin-bottom:12px;">
+              <div class="pill" onclick="selectSesion(this,'Push')">Push</div>
+              <div class="pill" onclick="selectSesion(this,'Pull')">Pull</div>
+              <div class="pill" onclick="selectSesion(this,'Legs')">Legs</div>
+              <div class="pill" onclick="selectSesion(this,'Full')">Full</div>
+            </div>
+          </div>
+          <!-- DURACIÓN -->
+          <div class="expand-lbl">Duración</div>
+          <div class="pill-row" style="margin-bottom:12px;">
+            <div class="pill" onclick="selectDur(this,'30m')">30m</div>
+            <div class="pill" onclick="selectDur(this,'45m')">45m</div>
+            <div class="pill" onclick="selectDur(this,'60m')">60m</div>
+            <div class="pill" onclick="selectDur(this,'90m+')">90m+</div>
+          </div>
+          <!-- ENERGÍA -->
+          <div class="expand-lbl">Energía</div>
+          <div class="eng-row" style="margin-bottom:12px;">
+            <div class="eng" onclick="selectEngMove(this,'1')"><span class="eng-em">😴</span><div class="eng-lbl">Bajo</div></div>
+            <div class="eng" onclick="selectEngMove(this,'2')"><span class="eng-em">😐</span><div class="eng-lbl">Meh</div></div>
+            <div class="eng" onclick="selectEngMove(this,'3')"><span class="eng-em">😊</span><div class="eng-lbl">Bien</div></div>
+            <div class="eng" onclick="selectEngMove(this,'4')"><span class="eng-em">💪</span><div class="eng-lbl">Fuerte</div></div>
+            <div class="eng" onclick="selectEngMove(this,'5')"><span class="eng-em">🔥</span><div class="eng-lbl">Peak</div></div>
+          </div>
+          <button class="save-btn" onclick="saveMove()">Guardar →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CAFÉ -->
+    <div class="habit" id="h-cafe" onclick="openTimeModal('cafeTime','habit')">
+      <div class="habit-icon">☕</div>
+      <div class="habit-body">
+        <div class="habit-title">Último café antes de las 10am</div>
+        <div class="habit-sub">Media Chemex máximo</div>
+      </div>
+      <div class="habit-right">
+        <div class="tpill empty" id="cafeTimePill">——</div>
+        <div class="check" id="hc-cafe"></div>
+      </div>
+    </div>
+
+    <!-- MEDIODÍA -->
+    <div class="slabel">🍽️ Mediodía</div>
+
+    <div class="habit" id="h-ayuno" onclick="openTimeModal('ayunoTime','habit')">
+      <div class="habit-icon">⏱️</div>
+      <div class="habit-body">
+        <div class="habit-title">Ayuno respetado</div>
+        <div class="habit-sub">¿A qué hora fue la primera comida?</div>
+      </div>
+      <div class="habit-right">
+        <div class="tpill empty" id="ayunoTimePill">——</div>
+        <div class="check" id="hc-ayuno"></div>
+      </div>
+    </div>
+
+    <div class="habit" id="h-proteina" onclick="toggleHabit('proteina')">
+      <div class="habit-icon">🥩</div>
+      <div class="habit-body">
+        <div class="habit-title">Proteína densa</div>
+        <div class="habit-sub">Steak, pollo o huevos primero</div>
+      </div>
+      <div class="habit-right"><div class="check" id="hc-proteina"></div></div>
+    </div>
+
+    <div class="habit" id="h-vitaminas" onclick="toggleHabit('vitaminas')">
+      <div class="habit-icon">💊</div>
+      <div class="habit-body">
+        <div class="habit-title">Centrum + Omega-3</div>
+        <div class="habit-sub">Con la comida del mediodía</div>
+      </div>
+      <div class="habit-right"><div class="check" id="hc-vitaminas"></div></div>
+    </div>
+
+    <!-- NOCHE -->
+    <div class="slabel">🌙 Noche</div>
+
+    <div class="habit" id="h-snacks" onclick="toggleHabit('snacks')">
+      <div class="habit-icon">🚫</div>
+      <div class="habit-body">
+        <div class="habit-title">Sin snacks</div>
+        <div class="habit-sub">¿Comiste algo entre comidas?</div>
+      </div>
+      <div class="habit-right"><div class="check" id="hc-snacks"></div></div>
+    </div>
+
+    <div class="habit" id="h-cena" onclick="openTimeModal('cenaTime','habit')">
+      <div class="habit-icon">🍽️</div>
+      <div class="habit-body">
+        <div class="habit-title">Hora de cena</div>
+        <div class="habit-sub">Antes de las 8pm ideal</div>
+      </div>
+      <div class="habit-right">
+        <div class="tpill empty" id="cenaTimePill">——</div>
+        <div class="check" id="hc-cena"></div>
+      </div>
+    </div>
+
+    <div class="habit" id="h-magnesio" onclick="toggleHabit('magnesio')">
+      <div class="habit-icon">💊</div>
+      <div class="habit-body">
+        <div class="habit-title">Magnesio glicinate 300mg</div>
+        <div class="habit-sub">Inmediatamente después de cenar</div>
+      </div>
+      <div class="habit-right"><div class="check" id="hc-magnesio"></div></div>
+    </div>
+
+    <div class="habit" id="h-pantallas" onclick="openTimeModal('pantallasTime','habit')">
+      <div class="habit-icon">📱</div>
+      <div class="habit-body">
+        <div class="habit-title">Pantallas off</div>
+        <div class="habit-sub">Antes de las 10pm</div>
+      </div>
+      <div class="habit-right">
+        <div class="tpill empty" id="pantallasTimePill">——</div>
+        <div class="check" id="hc-pantallas"></div>
+      </div>
+    </div>
+
+    <div class="habit" style="opacity:0.45;cursor:default;">
+      <div class="habit-icon">🌙</div>
+      <div class="habit-body">
+        <div class="habit-title">¿A qué hora te dormiste?</div>
+        <div class="habit-sub">El popup de mañana lo pregunta</div>
+      </div>
+      <div class="habit-right"><div class="tpill muted">→ mañana</div></div>
+    </div>
+
+    <div style="height:8px;"></div>
+  </div>
+
+  <!-- ══ SCREEN: SEMANA ══ -->
+  <div class="screen" id="screen-semana">
+    <div class="topbar">
+      <div class="tb-title">Semana</div>
+      <div class="tb-right">
+        <div class="tb-day" id="weekPhaseLabel"></div>
+      </div>
+    </div>
+
+    <div class="slabel">Esta semana</div>
+    <div class="week-strip" id="weekStrip"></div>
+
+    <div class="trend-card">
+      <div class="trend-lbl">Hábitos por día — últimos 7 días</div>
+      <div class="bars" id="trendBars"></div>
+    </div>
+
+    <div class="slabel">Hora de dormir</div>
+    <div class="bedtime-card" id="bedtimeCard"></div>
+
+    <div class="insight-card">
+      <div class="ins-eye">📊 Resumen del board</div>
+      <div class="ins-txt" id="insightTxt">Completá algunos días para ver tu resumen.</div>
+    </div>
+
+    <button class="export-btn" onclick="exportLog()">📋 Exportar log para el board</button>
+  </div>
+
+  <!-- ══ SCREEN: CONFIG ══ -->
+  <div class="screen" id="screen-config">
+    <div class="topbar">
+      <div class="tb-title">Config</div>
+    </div>
+
+    <div class="slabel">Plan</div>
+    <div class="config-section">
+      <div class="config-row">
+        <span class="config-lbl">Fase actual</span>
+        <span class="config-val">Fase 1 — Estabilizar</span>
+      </div>
+      <div class="config-row">
+        <span class="config-lbl">Día de inicio</span>
+        <span class="config-val" id="startDateLabel">—</span>
+      </div>
+      <div class="config-row">
+        <span class="config-lbl">Objetivo peso</span>
+        <span class="config-val">83–84kg</span>
+      </div>
+    </div>
+
+    <div class="slabel">Recordatorios — cargar en iPhone</div>
+    <div class="remind-list">
+      <div class="remind-row">
+        <div class="remind-left"><span class="remind-icon">☕</span><div><div class="remind-txt">Último café</div><div class="remind-sub">Cortá la Chemex</div></div></div>
+        <span class="remind-time">9:45am</span>
+      </div>
+      <div class="remind-row">
+        <div class="remind-left"><span class="remind-icon">🍽️</span><div><div class="remind-txt">Primera comida</div><div class="remind-sub">Vitaminas + Omega-3</div></div></div>
+        <span class="remind-time">1:00pm</span>
+      </div>
+      <div class="remind-row">
+        <div class="remind-left"><span class="remind-icon">💊</span><div><div class="remind-txt">Magnesio glicinate</div><div class="remind-sub">Después de cenar</div></div></div>
+        <span class="remind-time">7:30pm</span>
+      </div>
+      <div class="remind-row">
+        <div class="remind-left"><span class="remind-icon">📱</span><div><div class="remind-txt">Pantallas off</div><div class="remind-sub">Claude Code puede esperar</div></div></div>
+        <span class="remind-time">10:00pm</span>
+      </div>
+      <div class="remind-row">
+        <div class="remind-left"><span class="remind-icon">🌙</span><div><div class="remind-txt">A dormir</div><div class="remind-sub">Sin excepciones</div></div></div>
+        <span class="remind-time">10:30pm</span>
+      </div>
+    </div>
+
+    <div class="slabel">Datos</div>
+    <div class="config-section">
+      <div class="config-row">
+        <span class="config-lbl">Borrar datos de hoy</span>
+        <span class="config-action" onclick="clearToday()">Borrar</span>
+      </div>
+      <div class="config-row">
+        <span class="config-lbl">Resetear todo</span>
+        <span class="config-action" style="color:var(--red);" onclick="resetAll()">Reset</span>
+      </div>
+    </div>
+    <div style="height:20px;"></div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="nav">
+    <button class="nav-btn active" id="nav-hoy" onclick="switchScreen('hoy')">
+      <span class="nav-icon">○</span><span class="nav-lbl">Hoy</span>
+    </button>
+    <button class="nav-btn" id="nav-semana" onclick="switchScreen('semana')">
+      <span class="nav-icon">◎</span><span class="nav-lbl">Semana</span>
+    </button>
+    <button class="nav-btn" id="nav-config" onclick="switchScreen('config')">
+      <span class="nav-icon">⚙</span><span class="nav-lbl">Config</span>
+    </button>
+  </nav>
+</div>
+
+<script>
+// ── CONSTANTS ──
+const TOTAL = 10;
+const HABIT_IDS = ['move','cafe','ayuno','proteina','vitaminas','snacks','cena','magnesio','pantallas'];
+const TIME_HABITS = {
+  cafeTime:     { pill:'cafeTimePill',   check:'hc-cafe',     habit:'cafe',     label:'Último café',     ctx:'am',  goodBefore:10*60 },
+  ayunoTime:    { pill:'ayunoTimePill',  check:'hc-ayuno',    habit:'ayuno',    label:'Primera comida',  ctx:'am',  goodBefore:12*60 },
+  cenaTime:     { pill:'cenaTimePill',   check:'hc-cena',     habit:'cena',     label:'Hora de cena',    ctx:'pm',  goodBefore:20*60 },
+  pantallasTime:{ pill:'pantallasTimePill',check:'hc-pantallas',habit:'pantallas',label:'Pantallas off', ctx:'pm',  goodBefore:22*60 },
+  sleepTime:    { label:'Hora de dormir', ctx:'pm' },
+  wakeTime:     { label:'Hora de despertar', ctx:'am' },
+};
+
+// ── MODAL STATE ──
+let modalField = '', modalContext = '', numStr = '';
+let popupWakingEng = '';
+
+// ── STORAGE ──
+const tk = () => new Date().toISOString().slice(0,10);
+const getDay = (d) => JSON.parse(localStorage.getItem('day_'+d)||'{}');
+const setDay = (d,v) => localStorage.setItem('day_'+d, JSON.stringify(v));
+const today = () => getDay(tk());
+const saveToday = (v) => setDay(tk(), v);
+
+// ── INIT ──
+function init() {
+  if (!localStorage.getItem('startDate')) localStorage.setItem('startDate', tk());
+
+  const now = new Date();
+  const days = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+  const months = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  document.getElementById('todayLabel').textContent = days[now.getDay()]+' '+now.getDate()+' '+months[now.getMonth()];
+
+  const start = new Date(localStorage.getItem('startDate'));
+  const dayN = Math.floor((now-start)/86400000)+1;
+  document.getElementById('dayLabel').textContent = 'Día '+dayN+' · Fase 1';
+  document.getElementById('startDateLabel').textContent = start.toLocaleDateString('es');
+  document.getElementById('weekPhaseLabel').textContent = 'Fase 1 · Sem '+Math.ceil(dayN/7);
+
+  const popDate = days[now.getDay()]+' '+now.getDate()+' '+months[now.getMonth()];
+  document.getElementById('popupDate').textContent = popDate+' · Tarda 30 segundos';
+
+  loadTodayUI();
+  checkMorningPopup();
+}
+
+function checkMorningPopup() {
+  const d = today();
+  const shown = d.popupShown;
+  if (!shown) document.getElementById('morningPopup').classList.add('open');
+}
+
+// ── MORNING POPUP ──
+function popupEng(el, val) {
+  document.querySelectorAll('#morningPopup .eng').forEach(e=>e.classList.remove('sel'));
+  el.classList.add('sel');
+  popupWakingEng = val;
+}
+
+function popupYN(field, val) {
+  const d = today();
+  d[field] = val;
+  saveToday(d);
+  if (val==='si') { document.getElementById(field+'Si').classList.add('yes'); document.getElementById(field+'No').classList.remove('no'); }
+  else { document.getElementById(field+'No').classList.add('no'); document.getElementById(field+'Si').classList.remove('yes'); }
+}
+
+function closePopup() {
+  const d = today();
+  d.popupShown = true;
+  if (popupWakingEng) d.wakingEnergy = popupWakingEng;
+  // Save yesterday's sleep time
+  const sVal = document.getElementById('sleepTimeVal').textContent;
+  const wVal = document.getElementById('wakeTimeVal').textContent;
+  if (sVal !== '——') {
+    const yest = new Date(); yest.setDate(yest.getDate()-1);
+    const yk = yest.toISOString().slice(0,10);
+    const yd = getDay(yk); yd.sleepTime = sVal; setDay(yk,yd);
+  }
+  if (wVal !== '——') d.wakeTime = wVal;
+  saveToday(d);
+  document.getElementById('morningPopup').classList.remove('open');
+  loadTodayUI();
+}
+
+// ── TIME MODAL ──
+function openTimeModal(field, ctx) {
+  modalField = field;
+  modalContext = ctx;
+  numStr = '';
+  document.getElementById('timeInput').textContent = '——';
+  document.getElementById('timeInterp').textContent = 'Ingresá la hora';
+  document.getElementById('modalTitle').textContent = (TIME_HABITS[field]||{}).label||'Hora';
+  const ctxHint = (TIME_HABITS[field]||{}).ctx;
+  document.getElementById('modalHint').textContent = ctxHint==='am'
+    ? '3-4 dígitos · 530=5:30am · 1100=11:00am'
+    : '3-4 dígitos · 1930=7:30pm · 2230=10:30pm · 800=8:00pm';
+  document.getElementById('timeModal').classList.add('open');
+}
+
+function numTap(n) {
+  if (numStr.length>=4) return;
+  numStr += n;
+  updateTimeDisplay();
+}
+
+function numDel() {
+  numStr = numStr.slice(0,-1);
+  updateTimeDisplay();
+}
+
+function updateTimeDisplay() {
+  if (!numStr) { document.getElementById('timeInput').textContent='——'; document.getElementById('timeInterp').textContent='Ingresá la hora'; return; }
+  document.getElementById('timeInput').textContent = numStr;
+  const interp = interpretTime(numStr, (TIME_HABITS[modalField]||{}).ctx||'am');
+  document.getElementById('timeInterp').textContent = interp || 'Hora inválida';
+}
+
+function interpretTime(s, ctx) {
+  const n = parseInt(s);
+  if (isNaN(n)) return null;
+  let h, m;
+  if (s.length <= 2) { h = n; m = 0; }
+  else if (s.length === 3) { h = parseInt(s[0]); m = parseInt(s.slice(1)); }
+  else { h = parseInt(s.slice(0,2)); m = parseInt(s.slice(2)); }
+  if (m>=60||h>23) return null;
+  // Context-aware am/pm
+  if (ctx==='pm' && h<12 && h<20) h+=12;
+  if (ctx==='am' && h>=12 && s.length<=2) h=h; // keep
+  const suffix = h>=12 ? 'pm' : 'am';
+  const h12 = h%12||12;
+  return h12+':'+(m<10?'0':'')+m+suffix;
+}
+
+function numOK() {
+  const interp = interpretTime(numStr, (TIME_HABITS[modalField]||{}).ctx||'am');
+  if (!interp) { alert('Hora inválida'); return; }
+  document.getElementById('timeModal').classList.remove('open');
+
+  // Popup fields
+  if (modalField==='sleepTime') {
+    document.getElementById('sleepTimeVal').textContent = interp;
+    document.getElementById('sleepTimeHint').textContent = '✓';
+    return;
+  }
+  if (modalField==='wakeTime') {
+    document.getElementById('wakeTimeVal').textContent = interp;
+    document.getElementById('wakeTimeHint').textContent = '✓';
+    return;
+  }
+
+  // Habit time fields
+  const cfg = TIME_HABITS[modalField];
+  if (!cfg) return;
+  const d = today();
+  d[modalField] = interp;
+  // Check if good
+  const hm = parseTimeToMins(interp);
+  if (cfg.goodBefore) {
+    d[cfg.habit] = hm <= cfg.goodBefore;
+  }
+  saveToday(d);
+  loadTodayUI();
+}
+
+function parseTimeToMins(t) {
+  if (!t) return 0;
+  const pm = t.includes('pm');
+  const s = t.replace('am','').replace('pm','');
+  const [h,m] = s.split(':').map(Number);
+  return (pm&&h!==12?h+12:(!pm&&h===12?0:h))*60+(m||0);
+}
+
+// ── HABITS ──
+function toggleHabit(id) {
+  const d = today();
+  d[id] = !d[id];
+  saveToday(d);
+  loadTodayUI();
+  if (d[id]) flashScreen();
+}
+
+function loadTodayUI() {
+  const d = today();
+  let done = 0;
+
+  // Move
+  if (d.move) {
+    done++;
+    document.getElementById('moveBlock').classList.add('done');
+    document.getElementById('moveCheck').classList.add('on');
+    document.getElementById('moveCheck').textContent='✓';
+    const emoji = d.moveType==='Gym'?'💪':d.moveType==='Caminata'?'🚶':d.moveType==='Bici'?'🚴':'⚡';
+    const detail = [d.moveType, d.moveSesion, d.moveDur].filter(Boolean).join(' · ');
+    document.getElementById('moveTitle').textContent = (emoji?emoji+' ':'')+detail;
+    document.getElementById('moveSub').textContent = d.moveEng ? '😊'.split('')[0]+' Energía '+d.moveEng+'/5' : '';
+    document.getElementById('moveExpand').classList.remove('open');
+  } else {
+    document.getElementById('moveBlock').classList.remove('done');
+    document.getElementById('moveCheck').classList.remove('on');
+    document.getElementById('moveCheck').textContent='';
+    document.getElementById('moveTitle').textContent='Movimiento hoy';
+    document.getElementById('moveSub').textContent='Tocá para registrar';
+  }
+
+  // Time habits
+  Object.entries(TIME_HABITS).forEach(([field,cfg])=>{
+    if (!cfg.pill) return;
+    const val = d[field];
+    const pill = document.getElementById(cfg.pill);
+    const check = document.getElementById(cfg.check);
+    if (val) {
+      const mins = parseTimeToMins(val);
+      const isGood = cfg.goodBefore ? mins<=cfg.goodBefore : true;
+      pill.textContent = val;
+      pill.className = 'tpill'+(isGood?'':' warn');
+      if (check) {
+        check.classList.toggle('on', !!d[cfg.habit]);
+        check.textContent = d[cfg.habit]?'✓':'';
+        if (!d[cfg.habit]) check.classList.add('warn');
+        else check.classList.remove('warn');
+      }
+      if (d[cfg.habit]) done++;
+      // mark habit el
+      const hel = document.getElementById('h-'+cfg.habit);
+      if (hel) { hel.classList.toggle('done',!!d[cfg.habit]); hel.classList.toggle('partial',val&&!d[cfg.habit]); }
+    } else {
+      pill.textContent='——'; pill.className='tpill empty';
+      if (check){check.classList.remove('on','warn');check.textContent='';}
+    }
+  });
+
+  // Bool habits
+  ['proteina','vitaminas','snacks','magnesio'].forEach(id=>{
+    const on = !!d[id];
+    if(on) done++;
+    const el = document.getElementById('h-'+id);
+    const ch = document.getElementById('hc-'+id);
+    if(!el||!ch) return;
+    el.classList.toggle('done',on);
+    ch.classList.toggle('on',on);
+    ch.textContent = on?'✓':'';
+  });
+
+  // Popup items
+  const wSal = d['wSal'];
+  if(wSal==='si'){done++;}
+
+  // Score
+  document.getElementById('scoreNum').textContent = done;
+  document.getElementById('scoreFill').style.width = (done/TOTAL*100)+'%';
+  updateStreak();
+}
+
+// ── MOVEMENT ──
+let moveState = { hecho:null, tipo:null, sesion:null, dur:null, eng:null };
+
+function toggleMove() {
+  const d = today();
+  if (d.move) {
+    // Already done — allow re-edit
+    d.move=false; saveToday(d); loadTodayUI();
+    document.getElementById('moveExpand').classList.add('open');
+    return;
+  }
+  document.getElementById('moveExpand').classList.toggle('open');
+}
+
+function selectMove(val) {
+  ['mSi','mAlgo','mNo'].forEach(id=>document.getElementById(id).classList.remove('sel'));
+  document.getElementById('m'+val.charAt(0).toUpperCase()+val.slice(1)).classList.add('sel');
+  moveState.hecho = val;
+  document.getElementById('moveTipoSection').style.display = val==='no' ? 'none' : 'block';
+  if (val==='no') { saveMove(); }
+}
+
+function selectTipo(el, emoji, name) {
+  document.querySelectorAll('[data-tipo]').forEach(e=>e.classList.remove('sel'));
+  el.classList.add('sel');
+  moveState.tipo = name;
+  document.getElementById('moveSessionSection').style.display = name==='Gym'?'block':'none';
+}
+
+function selectSesion(el, val) {
+  el.closest('.pill-row').querySelectorAll('.pill').forEach(p=>p.classList.remove('sel'));
+  el.classList.add('sel');
+  moveState.sesion = val;
+}
+
+function selectDur(el, val) {
+  el.closest('.pill-row').querySelectorAll('.pill').forEach(p=>p.classList.remove('sel'));
+  el.classList.add('sel');
+  moveState.dur = val;
+}
+
+function selectEngMove(el, val) {
+  document.querySelectorAll('#moveExpand .eng').forEach(e=>e.classList.remove('sel'));
+  el.classList.add('sel');
+  moveState.eng = val;
+}
+
+function saveMove() {
+  const d = today();
+  d.move = true;
+  d.moveHecho = moveState.hecho;
+  d.moveType = moveState.tipo;
+  d.moveSesion = moveState.sesion;
+  d.moveDur = moveState.dur;
+  d.moveEng = moveState.eng;
+  saveToday(d);
+  moveState = {hecho:null,tipo:null,sesion:null,dur:null,eng:null};
+  loadTodayUI();
+  flashScreen();
+}
+
+// ── STREAK ──
+function updateStreak() {
+  let streak=0; const now=new Date();
+  for(let i=0;i<30;i++){
+    const d2=new Date(now); d2.setDate(now.getDate()-i);
+    const k=d2.toISOString().slice(0,10);
+    if(k===tk()){streak=1;continue;}
+    const data=getDay(k);
+    const done=countDone(data);
+    if(done>=7) streak++; else break;
+  }
+  document.getElementById('streakNum').textContent=streak;
+}
+
+function countDone(d) {
+  let n=0;
+  if(d.move)n++;
+  if(d.cafe)n++;
+  if(d.ayuno)n++;
+  if(d.proteina)n++;
+  if(d.vitaminas)n++;
+  if(d.snacks)n++;
+  if(d.cena)n++;
+  if(d.magnesio)n++;
+  if(d.pantallas)n++;
+  if(d.wSal==='si')n++;
+  return n;
+}
+
+// ── WEEK SCREEN ──
+function renderWeek() {
+  const strip = document.getElementById('weekStrip');
+  const bars = document.getElementById('trendBars');
+  const btCard = document.getElementById('bedtimeCard');
+  strip.innerHTML=''; bars.innerHTML=''; btCard.innerHTML='';
+  const days=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+  const now=new Date();
+
+  let insData=[];
+  for(let i=6;i>=0;i--){
+    const d2=new Date(now); d2.setDate(now.getDate()-i);
+    const k=d2.toISOString().slice(0,10);
+    const data=getDay(k);
+    const done=countDone(data);
+    const pct=Math.round(done/TOTAL*100);
+    const isToday=k===tk();
+    insData.push({k,data,done,pct,isToday,day:days[d2.getDay()]});
+
+    // Strip
+    const wd=document.createElement('div');
+    wd.className='wd'+(isToday?' today':'');
+    wd.innerHTML=`<div class="wd-n">${days[d2.getDay()]}</div><div class="wd-dot ${done>=8?'full':done>0?'part':''}"></div><div class="wd-pct">${done>0?pct+'%':'—'}</div>`;
+    strip.appendChild(wd);
+
+    // Bars
+    const bw=document.createElement('div'); bw.className='bar-w';
+    bw.innerHTML=`<div class="bar-b ${done===0?'empty':''}" style="height:${Math.max(pct,3)}%"></div><div class="bar-l">${days[d2.getDay()][0]}</div>`;
+    bars.appendChild(bw);
+
+    // Bedtime
+    const sleepT=data.sleepTime;
+    const cls=sleepT?(parseTimeToMins(sleepT)<=22*60?'good':parseTimeToMins(sleepT)<=23*60?'warn':'bad'):'empty';
+    btCard.innerHTML+=`<div class="bt-row"><span class="bt-day">${days[d2.getDay()]}</span><span class="bt-time ${cls}">${sleepT||'—'}</span></div>`;
+  }
+
+  renderInsight(insData);
+}
+
+function renderInsight(insData) {
+  const el = document.getElementById('insightTxt');
+  const daysWithData = insData.filter(d=>d.done>0);
+  if(daysWithData.length===0){el.innerHTML='Completá algunos días para ver tu resumen.';return;}
+
+  const avg=Math.round(daysWithData.reduce((s,d)=>s+d.done,0)/daysWithData.length);
+  const avgPct=Math.round(avg/TOTAL*100);
+  const gymDays=insData.filter(d=>d.data.moveType==='Gym').length;
+  const moveDays=insData.filter(d=>d.data.move).length;
+  const bedLate=insData.filter(d=>d.data.sleepTime&&parseTimeToMins(d.data.sleepTime)>22*60+45).length;
+
+  let txt=`Promedio esta semana: <b>${avgPct}% de hábitos/día</b>. Movimiento: <b>${moveDays} días</b> (${gymDays} gym). `;
+  if(bedLate>=3) txt+=`Te dormiste tarde <b>${bedLate} noches</b> — es tu variable clave ahora. `;
+  if(avgPct>=75) txt+=`Vas <b>muy bien</b> — en semana 5 subimos la exigencia. `;
+  else if(avgPct>=50) txt+=`Progreso real. <b>Elegí UN hábito y hacelo perfecto esta semana.</b> `;
+  else txt+=`Semana difícil. <b>Volvé a lo básico: bedtime y ayuno primero.</b> `;
+  el.innerHTML=txt;
+}
+
+// ── EXPORT ──
+function exportLog() {
+  const now=new Date();
+  let out='=== LOG NICOLAS — EXPORT PARA EL BOARD ===\n';
+  out+='Generado: '+now.toLocaleString('es')+'\n\n';
+  const days=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+  for(let i=6;i>=0;i--){
+    const d2=new Date(now); d2.setDate(now.getDate()-i);
+    const k=d2.toISOString().slice(0,10);
+    const data=getDay(k);
+    if(!data||Object.keys(data).length===0) continue;
+    out+=`\n--- ${days[d2.getDay()]} ${k} ---\n`;
+    out+=`Sueño anoche: ${data.sleepTime||'?'} · Despertar: ${data.wakeTime||'?'} · Energía despertar: ${data.wakingEnergy||'?'}/5\n`;
+    out+=`Agua sal: ${data.wSal||'?'} · Movimiento: ${data.move?'Sí':'No'} ${data.moveType||''} ${data.moveSesion||''} ${data.moveDur||''} E:${data.moveEng||'?'}\n`;
+    out+=`Café último: ${data.cafeTime||'?'} · Ayuno hasta: ${data.ayunoTime||'?'}\n`;
+    out+=`Proteína: ${data.proteina?'✓':'✗'} · Vitaminas: ${data.vitaminas?'✓':'✗'} · Sin snacks: ${data.snacks?'✓':'✗'}\n`;
+    out+=`Cena: ${data.cenaTime||'?'} · Magnesio: ${data.magnesio?'✓':'✗'} · Pantallas off: ${data.pantallasTime||'?'}\n`;
+    out+=`Score: ${countDone(data)}/${TOTAL}\n`;
+  }
+  navigator.clipboard.writeText(out).then(()=>alert('✓ Log copiado. Pegálo en tu sesión con el board.')).catch(()=>{
+    const ta=document.createElement('textarea'); ta.value=out; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    alert('✓ Log copiado.');
+  });
+}
+
+// ── NAV ──
+function switchScreen(name) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('active');
+  if(name==='semana') renderWeek();
+}
+
+// ── UTILS ──
+function flashScreen() {
+  const f=document.createElement('div'); f.className='flash'; document.body.appendChild(f); setTimeout(()=>f.remove(),400);
+}
+
+function clearToday() {
+  if(confirm('¿Borrar datos de hoy?')){setDay(tk(),{}); loadTodayUI();}
+}
+
+function resetAll() {
+  if(confirm('¿Borrar TODOS los datos? Esto no se puede deshacer.')){localStorage.clear(); init();}
+}
+
+init();
+</script>
+</body>
+</html>
