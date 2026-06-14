@@ -807,6 +807,8 @@ function loadTodayUI() {
     } else {
       pill.textContent='——'; pill.className='tpill empty';
       if (check){check.classList.remove('on','warn');check.textContent='';}
+      const hel = document.getElementById('h-'+cfg.habit);
+      if (hel) hel.classList.remove('done','partial');
     }
   });
 
