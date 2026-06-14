@@ -144,23 +144,15 @@
   .numkey.del { font-size: 18px; }
   .numkey.ok { background: var(--lime); color: #000; font-weight: 800; font-size: 16px; }
 
-  /* ── MORNING POPUP ── */
-  .popup-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 60; display: none; align-items: flex-end; justify-content: center; }
-  .popup-overlay.open { display: flex; }
-  .popup-sheet { background: #161616; border-radius: 24px 24px 0 0; padding: 20px 20px 40px; width: 100%; max-width: 430px; border-top: 1px solid var(--border); }
-  .popup-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 18px; }
-  .popup-title { font-size: 20px; font-weight: 800; color: var(--ink); margin-bottom: 4px; letter-spacing: -0.3px; }
-  .popup-sub { font-size: 12px; color: var(--ink3); font-family: 'JetBrains Mono', monospace; margin-bottom: 20px; }
-  .popup-field { margin-bottom: 16px; }
-  .popup-field-lbl { font-size: 10px; font-weight: 700; color: var(--ink3); text-transform: uppercase; letter-spacing: 0.1em; font-family: 'JetBrains Mono', monospace; margin-bottom: 7px; }
-  .popup-time-tap { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; display: flex; align-items: baseline; gap: 8px; cursor: pointer; }
-  .ptt-val { font-family: 'JetBrains Mono', monospace; font-size: 24px; font-weight: 700; color: var(--lime); }
-  .ptt-hint { font-size: 12px; color: var(--ink3); }
+  /* ── YES/NO TOGGLE ── */
   .yesno { display: flex; gap: 8px; }
   .yn { flex: 1; background: var(--bg); border: 2px solid var(--border); border-radius: 11px; padding: 11px; text-align: center; font-size: 14px; font-weight: 700; color: var(--ink3); cursor: pointer; transition: all 0.15s; }
   .yn.yes { border-color: var(--lime); background: rgba(184,255,87,0.07); color: var(--lime); }
   .yn.no { border-color: var(--red); background: rgba(255,69,58,0.05); color: var(--red); }
-  .popup-btn { width: 100%; background: var(--lime); border: none; border-radius: 13px; padding: 14px; font-size: 15px; font-weight: 800; color: #000; cursor: pointer; margin-top: 18px; letter-spacing: -0.2px; }
+
+  /* ── MORNING CHECK-IN ROW (vertical habit card) ── */
+  .habit-col { background: var(--card); border-radius: 14px; padding: 12px 14px; margin: 0 16px 6px; border: 1px solid transparent; }
+  .habit-col-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 
   /* ── WEEK SCREEN ── */
   .week-strip { display: flex; gap: 5px; padding: 0 16px; margin-bottom: 10px; }
@@ -218,52 +210,6 @@
 <body>
 <div class="app">
 
-  <!-- ══ MORNING POPUP ══ -->
-  <div class="popup-overlay" id="morningPopup">
-    <div class="popup-sheet">
-      <div class="popup-handle"></div>
-      <div class="popup-title">Buenos días 👋</div>
-      <div class="popup-sub" id="popupDate"></div>
-
-      <div class="popup-field">
-        <div class="popup-field-lbl">¿A qué hora te dormiste anoche?</div>
-        <div class="popup-time-tap" onclick="openTimeModal('sleepTime', 'popup')">
-          <span class="ptt-val" id="sleepTimeVal">——</span>
-          <span class="ptt-hint" id="sleepTimeHint">Tocá para ingresar</span>
-        </div>
-      </div>
-
-      <div class="popup-field">
-        <div class="popup-field-lbl">¿A qué hora te despertaste?</div>
-        <div class="popup-time-tap" onclick="openTimeModal('wakeTime', 'popup')">
-          <span class="ptt-val" id="wakeTimeVal">——</span>
-          <span class="ptt-hint" id="wakeTimeHint">Tocá para ingresar</span>
-        </div>
-      </div>
-
-      <div class="popup-field">
-        <div class="popup-field-lbl">Energía al despertar</div>
-        <div class="eng-row">
-          <div class="eng" onclick="popupEng(this,'1')"><span class="eng-em">😴</span><div class="eng-lbl">Muerto</div></div>
-          <div class="eng" onclick="popupEng(this,'2')"><span class="eng-em">😐</span><div class="eng-lbl">Meh</div></div>
-          <div class="eng" onclick="popupEng(this,'3')"><span class="eng-em">😊</span><div class="eng-lbl">Bien</div></div>
-          <div class="eng" onclick="popupEng(this,'4')"><span class="eng-em">💪</span><div class="eng-lbl">Fuerte</div></div>
-          <div class="eng" onclick="popupEng(this,'5')"><span class="eng-em">🔥</span><div class="eng-lbl">Peak</div></div>
-        </div>
-      </div>
-
-      <div class="popup-field">
-        <div class="popup-field-lbl">¿Agua con sal al despertar?</div>
-        <div class="yesno">
-          <div class="yn" id="wSalSi" onclick="popupYN('wSal','si')">✓ Sí</div>
-          <div class="yn" id="wSalNo" onclick="popupYN('wSal','no')">✗ No</div>
-        </div>
-      </div>
-
-      <button class="popup-btn" onclick="closePopup()">Empezar el día →</button>
-    </div>
-  </div>
-
   <!-- ══ TIME INPUT MODAL ══ -->
   <div class="modal-overlay" id="timeModal">
     <div class="modal-sheet">
@@ -320,6 +266,52 @@
 
     <!-- MAÑANA -->
     <div class="slabel">☀️ Mañana</div>
+
+    <!-- HORA DE DORMIR / DESPERTAR -->
+    <div class="habit" id="h-sleeptime" onclick="openTimeModal('sleepTime','habit')">
+      <div class="habit-icon">🌙</div>
+      <div class="habit-body">
+        <div class="habit-title">Hora de dormir</div>
+        <div class="habit-sub">La noche anterior a este día</div>
+      </div>
+      <div class="habit-right"><div class="tpill empty" id="sleepTimeHabitPill">——</div></div>
+    </div>
+
+    <div class="habit" id="h-waketime" onclick="openTimeModal('wakeTime','habit')">
+      <div class="habit-icon">⏰</div>
+      <div class="habit-body">
+        <div class="habit-title">Hora de despertar</div>
+        <div class="habit-sub">Esta mañana</div>
+      </div>
+      <div class="habit-right"><div class="tpill empty" id="wakeTimeHabitPill">——</div></div>
+    </div>
+
+    <!-- ENERGÍA AL DESPERTAR -->
+    <div class="habit-col">
+      <div class="habit-col-head">
+        <div class="habit-icon">😊</div>
+        <div class="habit-title">Energía al despertar</div>
+      </div>
+      <div class="eng-row" id="wakeEngRow">
+        <div class="eng" data-eng="1" onclick="selectWakeEng(this,'1')"><span class="eng-em">😴</span><div class="eng-lbl">Muerto</div></div>
+        <div class="eng" data-eng="2" onclick="selectWakeEng(this,'2')"><span class="eng-em">😐</span><div class="eng-lbl">Meh</div></div>
+        <div class="eng" data-eng="3" onclick="selectWakeEng(this,'3')"><span class="eng-em">😊</span><div class="eng-lbl">Bien</div></div>
+        <div class="eng" data-eng="4" onclick="selectWakeEng(this,'4')"><span class="eng-em">💪</span><div class="eng-lbl">Fuerte</div></div>
+        <div class="eng" data-eng="5" onclick="selectWakeEng(this,'5')"><span class="eng-em">🔥</span><div class="eng-lbl">Peak</div></div>
+      </div>
+    </div>
+
+    <!-- AGUA CON SAL -->
+    <div class="habit-col">
+      <div class="habit-col-head">
+        <div class="habit-icon">🧂</div>
+        <div class="habit-title">Agua con sal al despertar</div>
+      </div>
+      <div class="yesno">
+        <div class="yn" id="wSalSi" onclick="setWSal('si')">✓ Sí</div>
+        <div class="yn" id="wSalNo" onclick="setWSal('no')">✗ No</div>
+      </div>
+    </div>
 
     <!-- MOVIMIENTO -->
     <div class="move-block" id="moveBlock">
@@ -471,24 +463,6 @@
       </div>
     </div>
 
-    <div class="habit" id="h-sleeptime" onclick="openTimeModal('sleepTime','habit')">
-      <div class="habit-icon">🌙</div>
-      <div class="habit-body">
-        <div class="habit-title">Hora de dormir</div>
-        <div class="habit-sub">La noche anterior a este día</div>
-      </div>
-      <div class="habit-right"><div class="tpill empty" id="sleepTimeHabitPill">——</div></div>
-    </div>
-
-    <div class="habit" id="h-waketime" onclick="openTimeModal('wakeTime','habit')">
-      <div class="habit-icon">⏰</div>
-      <div class="habit-body">
-        <div class="habit-title">Hora de despertar</div>
-        <div class="habit-sub">Esta mañana</div>
-      </div>
-      <div class="habit-right"><div class="tpill empty" id="wakeTimeHabitPill">——</div></div>
-    </div>
-
     <div style="height:8px;"></div>
   </div>
 
@@ -609,7 +583,6 @@ const TIME_HABITS = {
 
 // ── MODAL STATE ──
 let modalField = '', modalContext = '', numStr = '';
-let popupWakingEng = '';
 
 // ── STORAGE ──
 const tk = () => new Date().toISOString().slice(0,10);
@@ -637,12 +610,8 @@ function init() {
   document.getElementById('startDateLabel').textContent = start.toLocaleDateString('es');
   document.getElementById('weekPhaseLabel').textContent = 'Fase 1 · Sem '+Math.ceil(dayN/7);
 
-  const popDate = DAY_NAMES[now.getDay()]+' '+now.getDate()+' '+MONTH_NAMES[now.getMonth()];
-  document.getElementById('popupDate').textContent = popDate+' · Tarda 30 segundos';
-
   renderDayHeader();
   loadTodayUI();
-  checkMorningPopup();
 }
 
 function renderDayHeader() {
@@ -671,42 +640,18 @@ function changeDay(delta) {
   loadTodayUI();
 }
 
-function checkMorningPopup() {
-  const d = today();
-  const shown = d.popupShown;
-  if (!shown) document.getElementById('morningPopup').classList.add('open');
+// ── MORNING CHECK-IN ──
+function selectWakeEng(el, val) {
+  const d = viewDay();
+  d.wakingEnergy = val;
+  saveView(d);
+  loadTodayUI();
 }
 
-// ── MORNING POPUP ──
-function popupEng(el, val) {
-  document.querySelectorAll('#morningPopup .eng').forEach(e=>e.classList.remove('sel'));
-  el.classList.add('sel');
-  popupWakingEng = val;
-}
-
-function popupYN(field, val) {
-  const d = today();
-  d[field] = val;
-  saveToday(d);
-  if (val==='si') { document.getElementById(field+'Si').classList.add('yes'); document.getElementById(field+'No').classList.remove('no'); }
-  else { document.getElementById(field+'No').classList.add('no'); document.getElementById(field+'Si').classList.remove('yes'); }
-}
-
-function closePopup() {
-  const d = today();
-  d.popupShown = true;
-  if (popupWakingEng) d.wakingEnergy = popupWakingEng;
-  // Save yesterday's sleep time
-  const sVal = document.getElementById('sleepTimeVal').textContent;
-  const wVal = document.getElementById('wakeTimeVal').textContent;
-  if (sVal !== '——') {
-    const yest = new Date(); yest.setDate(yest.getDate()-1);
-    const yk = yest.toISOString().slice(0,10);
-    const yd = getDay(yk); yd.sleepTime = sVal; setDay(yk,yd);
-  }
-  if (wVal !== '——') d.wakeTime = wVal;
-  saveToday(d);
-  document.getElementById('morningPopup').classList.remove('open');
+function setWSal(val) {
+  const d = viewDay();
+  d.wSal = val;
+  saveView(d);
   loadTodayUI();
 }
 
@@ -763,18 +708,6 @@ function numOK() {
   const interp = interpretTime(numStr, (TIME_HABITS[modalField]||{}).ctx||'am');
   if (!interp) { alert('Hora inválida'); return; }
   document.getElementById('timeModal').classList.remove('open');
-
-  // Popup fields (morning check-in for today)
-  if (modalField==='sleepTime' && modalContext==='popup') {
-    document.getElementById('sleepTimeVal').textContent = interp;
-    document.getElementById('sleepTimeHint').textContent = '✓';
-    return;
-  }
-  if (modalField==='wakeTime' && modalContext==='popup') {
-    document.getElementById('wakeTimeVal').textContent = interp;
-    document.getElementById('wakeTimeHint').textContent = '✓';
-    return;
-  }
 
   // Sleep/wake time edited directly from the day screen (any viewed day)
   if (modalField==='sleepTime') {
@@ -884,9 +817,16 @@ function loadTodayUI() {
     ch.textContent = on?'✓':'';
   });
 
-  // Popup items
+  // Agua con sal
   const wSal = d['wSal'];
   if(wSal==='si'){done++;}
+  document.getElementById('wSalSi').classList.toggle('yes', wSal==='si');
+  document.getElementById('wSalNo').classList.toggle('no', wSal==='no');
+
+  // Energía al despertar
+  document.querySelectorAll('#wakeEngRow .eng').forEach(e=>{
+    e.classList.toggle('sel', d.wakingEnergy===e.dataset.eng);
+  });
 
   // Sleep / wake time rows
   const sleepData = getDay(prevDateOf(viewDate));
